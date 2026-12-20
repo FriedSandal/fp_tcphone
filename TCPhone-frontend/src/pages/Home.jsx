@@ -98,6 +98,7 @@ export default function Home() {
   const price = Number(p.harga || 0);
   if (minPrice && price < Number(minPrice)) return false;
   if (maxPrice && price > Number(maxPrice)) return false;
+  if (p.stok < 1) return false;
   if (searchKeyword) {
     const haystack = `${p.merk || ''} ${p.tipe || ''} ${p.warna || ''}`.toLowerCase();
     if (!haystack.includes(searchKeyword)) return false;
