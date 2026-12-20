@@ -176,7 +176,7 @@ export default function BeliSekarang() {
           disabled={submitting}
           className="px-6 py-3 rounded-xl bg-light-primary text-white font-bold text-sm hover:bg-light-primary-hover transition disabled:opacity-60"
         >
-          {submitting ? 'Membuat Pesanan...' : 'Buat Pesanan (Pending)'}
+          {submitting ? 'Membuat Pesanan...' : 'Buat Pesanan'}
         </button>
       </form>
     </main>

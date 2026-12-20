@@ -16,7 +16,7 @@ TCPhone adalah aplikasi toko ponsel berbahasa Indonesia. Fitur mencakup katalog 
 
 - Halaman frontend meliputi `/`, `/produk/:id`, `/keranjang`, `/checkout`, `/beli-sekarang`, `/profil`, `/riwayat`, dan `/admin`.
 - API mencakup pengguna (`/users/register`, `/users/login`, `/users/me`), kategori (`/categories`, `/admin/category`), produk (`/admin/products`, `/admin/product`), serta transaksi (`/transactions`, `/admin/transactions`). Lihat `public/index.php` untuk metode dan parameter ID.
-- Pembayaran menggunakan simulasi melalui `POST /transactions/{id}/pay`. Skema mencantumkan status `pending`, `paid`, `Diproses`, `Dikirim`, `Selesai`, dan `Dibatalkan`.
+- Pesanan dibuat melalui `POST /transactions` dengan status awal `Diproses` dan langsung mengurangi stok secara atomik (`FOR UPDATE`). Status yang didukung adalah `Diproses`, `Dikirim`, `Selesai`, dan `Dibatalkan`. Untuk database lama yang masih memiliki `pending`/`paid`, jalankan `migration_remove_pending_paid.sql`.
 - Tabel utama adalah `users`, `categories`, `products`, `transactions`, dan `transaction_items`. Produk dapat terhubung ke kategori melalui `category_id`.
 - Klien API menggunakan `VITE_API_URL`, dengan nilai bawaan `http://localhost:8000`.
 

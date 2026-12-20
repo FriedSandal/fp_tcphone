@@ -216,10 +216,10 @@ export default function Checkout() {
             disabled={submitting}
             className="w-full py-3.5 px-5 rounded-xl bg-light-primary text-white font-bold text-sm hover:bg-light-primary-hover transition disabled:opacity-60"
           >
-            {submitting ? 'Membuat Pesanan...' : 'Buat Pesanan (Pending)'}
+            {submitting ? 'Membuat Pesanan...' : 'Buat Pesanan'}
           </button>
           <p className="text-[11px] text-slate-500 mt-2.5 text-center">
-            Setelah pesanan dibuat, klik <strong>Bayar Sekarang</strong> di halaman Riwayat untuk menyelesaikan simulasi pembayaran.
+            Pesanan akan langsung diproses dan stok produk dikurangi otomatis.
           </p>
         </div>
       </form>

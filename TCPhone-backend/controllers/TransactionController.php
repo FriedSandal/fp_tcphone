@@ -3,8 +3,8 @@
 class TransactionController
 {
     private const STORAGE_SURCHARGE = 1500000;
-    private const ALLOWED_STATUSES = ['pending', 'paid', 'Diproses', 'Dikirim', 'Selesai', 'Dibatalkan'];
-    private const STOCK_DEDUCTED_STATUSES = ['paid', 'Diproses', 'Dikirim', 'Selesai'];
+    private const ALLOWED_STATUSES = ['Diproses', 'Dikirim', 'Selesai', 'Dibatalkan'];
+    private const STOCK_DEDUCTED_STATUSES = ['Diproses', 'Dikirim', 'Selesai'];
 
     private PDO $db;
 
@@ -120,7 +120,10 @@ class TransactionController
 
             $prodStmt = $this->db->prepare(
                 'SELECT id, merk, tipe, warna, harga, spesifikasi, stok
-                 FROM products WHERE id = ? LIMIT 1'
+                 FROM products WHERE id = ? LIMIT 1 FOR UPDATE'
+            );
+            $stockStmt = $this->db->prepare(
+                'UPDATE products SET stok = stok - ? WHERE id = ?'
             );
 
             foreach ($itemsInput as $item) {
@@ -143,6 +146,8 @@ class TransactionController
                     $this->db->rollBack();
                     errorResponse("Stok {$product['tipe']} tidak mencukupi (sisa {$product['stok']}).", 409);
                 }
+
+                $stockStmt->execute([$qty, $productId]);
 
                 $spec = is_string($product['spesifikasi'])
                     ? (json_decode($product['spesifikasi'], true) ?: [])
@@ -196,7 +201,7 @@ class TransactionController
                 $metodePembayaran,
                 $ongkir,
                 $totalHarga,
-                'pending',
+                'Diproses',
             ]);
             $txId = (int)$this->db->lastInsertId();
 
@@ -230,53 +235,9 @@ class TransactionController
                 'metode_pembayaran' => $metodePembayaran,
                 'ongkir' => $ongkir,
                 'total_harga' => $totalHarga,
-                'status' => 'pending',
+                'status' => 'Diproses',
                 'items' => $preparedItems,
-            ], 'Pesanan berhasil dibuat. Silakan selesaikan pembayaran.', 201);
-        } catch (Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-            throw $e;
-        }
-    }
-
-    public function pay(int $id): never
-    {
-        $claims = requireAuth();
-
-        $this->db->beginTransaction();
-        try {
-            $stmt = $this->db->prepare(
-                'SELECT id, user_id, status FROM transactions WHERE id = ? FOR UPDATE'
-            );
-            $stmt->execute([$id]);
-            $tx = $stmt->fetch();
-
-            if (!$tx) {
-                $this->db->rollBack();
-                errorResponse('Transaksi tidak ditemukan.', 404);
-            }
-
-            $isOwner = (int)$tx['user_id'] === (int)$claims['sub'];
-            $isAdmin = ($claims['role'] ?? '') === 'admin';
-            if (!$isOwner && !$isAdmin) {
-                $this->db->rollBack();
-                errorResponse('Akses ditolak.', 403);
-            }
-
-            if ((string)$tx['status'] !== 'pending') {
-                $this->db->rollBack();
-                errorResponse('Transaksi ini tidak dalam status menunggu pembayaran (pending).', 409);
-            }
-
-            $this->deductStockForTransaction($id);
-
-            $upd = $this->db->prepare('UPDATE transactions SET status = ? WHERE id = ?');
-            $upd->execute(['paid', $id]);
-
-            $this->db->commit();
-            successResponse(['id' => $id, 'status' => 'paid'], 'Pembayaran berhasil! Stok produk telah dikurangi.');
+            ], 'Pesanan berhasil dibuat dan sedang diproses.', 201);
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
@@ -315,7 +276,7 @@ class TransactionController
 
             if (!$wasDeducted && $willDeduct) {
                 $this->deductStockForTransaction($id);
-            } elseif ($wasDeducted && ($status === 'Dibatalkan' || $status === 'pending')) {
+            } elseif ($wasDeducted && $status === 'Dibatalkan') {
                 $this->restoreStockForTransaction($id);
             }
 

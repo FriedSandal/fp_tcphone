@@ -90,7 +90,7 @@ const INITIAL_PRODUCTS = [
   },
 ];
 
-const ORDER_STATUSES = ['pending', 'paid', 'Diproses', 'Dikirim', 'Selesai', 'Dibatalkan'];
+const ORDER_STATUSES = ['Diproses', 'Dikirim', 'Selesai', 'Dibatalkan'];
 
 const EMPTY_PRODUCT_FORM = {
   category_id: '',
@@ -237,7 +237,7 @@ export default function Admin() {
 
   const lowStockCount = products.filter((p) => Number(p.stok) <= 5).length;
   const totalRevenue = orders
-    .filter((o) => !['pending', 'Dibatalkan'].includes(o.status))
+    .filter((o) => o.status !== 'Dibatalkan')
     .reduce((s, o) => s + Number(o.total_harga || 0), 0);
 
   const pKeyword = productSearch.toLowerCase();

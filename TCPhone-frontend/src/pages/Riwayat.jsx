@@ -4,8 +4,6 @@ import { api } from '../services/api';
 
 const STATUS_TABS = [
   { key: 'ALL', label: 'Semua' },
-  { key: 'pending', label: 'Pending' },
-  { key: 'paid', label: 'Paid' },
   { key: 'Diproses', label: 'Diproses' },
   { key: 'Dikirim', label: 'Dikirim' },
   { key: 'Selesai', label: 'Selesai' },
@@ -13,7 +11,7 @@ const STATUS_TABS = [
 ];
 
 function getStatusBadge(status) {
-  if (status === 'paid' || status === 'Selesai') {
+  if (status === 'Selesai') {
     return 'bg-emerald-50 text-emerald-700 border-emerald-200';
   }
   if (status === 'Dikirim') {
@@ -21,9 +19,6 @@ function getStatusBadge(status) {
   }
   if (status === 'Dibatalkan') {
     return 'bg-rose-50 text-rose-700 border-rose-200';
-  }
-  if (status === 'pending') {
-    return 'bg-orange-50 text-orange-700 border-orange-200';
   }
   return 'bg-amber-50 text-amber-700 border-amber-200';
 }
@@ -35,12 +30,11 @@ export default function Riwayat() {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [notice, setNotice] = useState(
+  const [notice] = useState(
     location.state?.newInvoice
-      ? `Pesanan ${location.state.newInvoice} berhasil dibuat dengan status pending. Silakan klik "Bayar Sekarang".`
+      ? `Pesanan ${location.state.newInvoice} berhasil dibuat dan sedang diproses.`
       : ''
   );
-  const [payingId, setPayingId] = useState(null);
 
   const loadOrders = useCallback(async () => {
     setLoading(true);
@@ -64,23 +58,6 @@ export default function Riwayat() {
     loadOrders();
   }, [navigate, loadOrders]);
 
-  const handlePay = async (order) => {
-    setError('');
-    setNotice('');
-    setPayingId(order.id);
-    try {
-      await api.payTransaction(order.id);
-      setOrders((prev) =>
-        prev.map((o) => (o.id === order.id ? { ...o, status: 'paid' } : o))
-      );
-      setNotice(`Pembayaran untuk ${order.invoice_code} berhasil! Status berubah menjadi paid dan stok berkurang otomatis.`);
-    } catch (err) {
-      setError(err.message || 'Gagal memproses pembayaran.');
-    } finally {
-      setPayingId(null);
-    }
-  };
-
   const filtered =
     activeStatus === 'ALL'
       ? orders
@@ -92,7 +69,7 @@ export default function Riwayat() {
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900">Riwayat Pemesanan</h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Pantau status pembayaran, pengiriman, dan detail transaksi Anda
+            Pantau status pesanan, pengiriman, dan detail transaksi Anda
           </p>
         </div>
 
@@ -172,16 +149,6 @@ export default function Riwayat() {
                 <p className="font-mono text-base font-bold text-slate-900">
                   Rp {Number(order.total_harga || 0).toLocaleString('id-ID')}
                 </p>
-                {order.status === 'pending' && (
-                  <button
-                    type="button"
-                    onClick={() => handlePay(order)}
-                    disabled={payingId === order.id}
-                    className="px-4 py-2 rounded-xl bg-light-primary text-white text-xs font-bold hover:bg-light-primary-hover transition disabled:opacity-60"
-                  >
-                    {payingId === order.id ? 'Memproses...' : 'Bayar Sekarang'}
-                  </button>
-                )}
               </div>
             </div>
           ))}
